@@ -388,13 +388,11 @@ kbd {
 }
 
 /* ===================================
-   Glass Panel
+   Panel (flach; Glas nur fuer Ebenen ueber dem Inhalt, hier der Sticky-Header)
    =================================== */
 
-.glass-panel {
-    background: var(--glass-bg);
-    -webkit-backdrop-filter: blur(var(--glass-blur));
-    backdrop-filter: blur(var(--glass-blur));
+.panel {
+    background: var(--color-surface);
     border: 1px solid var(--glass-border);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-md);
@@ -402,10 +400,6 @@ kbd {
 
 /* Solider Fallback ohne backdrop-filter */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-
-    .glass-panel {
-        background: var(--color-surface);
-    }
 
     .site-header {
         background: var(--color-bg);
@@ -466,15 +460,16 @@ kbd {
 .site-header {
     z-index: 100;
     background: var(--header-bg);
-    -webkit-backdrop-filter: blur(var(--glass-blur));
-    backdrop-filter: blur(var(--glass-blur));
     border-bottom: 1px solid var(--glass-border);
 }
 
+/* Glas nur, wenn der Header als Ebene ueber dem Inhalt klebt */
 @media (min-width: 48rem) and (min-height: 40rem) {
     .site-header {
         position: sticky;
         top: 0;
+        -webkit-backdrop-filter: blur(var(--glass-blur));
+        backdrop-filter: blur(var(--glass-blur));
     }
 }
 
@@ -615,7 +610,7 @@ kbd {
     display: block;
     width: 3.75rem;
     height: 3px;
-    background: linear-gradient(90deg, var(--color-accent), var(--color-accent-soft));
+    background: var(--color-accent);
     margin: var(--space-md) auto 0;
     border-radius: var(--radius-full);
 }
@@ -727,7 +722,7 @@ kbd {
 
 .link-card:hover {
     transform: translateY(-4px);
-    box-shadow: var(--shadow-lg), var(--shadow-glow);
+    box-shadow: var(--shadow-lg);
     border-color: var(--color-accent);
 }
 
@@ -862,27 +857,6 @@ kbd {
 }
 
 /* ===================================
-   Einblend-Animation (CSS only, Inhalt ist immer sichtbar)
-   =================================== */
-
-@keyframes fade-up {
-    from {
-        opacity: 0;
-        transform: translateY(1rem);
-    }
-
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-.about-card,
-.link-card {
-    animation: fade-up 0.5s ease-out both;
-}
-
-/* ===================================
    Reduzierte Bewegung
    =================================== */
 
@@ -937,7 +911,7 @@ kbd {
         color: var(--print-text);
     }
 
-    .glass-panel,
+    .panel,
     .site-footer,
     .section-alt {
         background: var(--print-surface);
