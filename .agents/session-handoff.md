@@ -102,3 +102,8 @@ Commits auf Branch: Fonts, Styles, HTML-Refactor, SEO-Assets, Legal-Seiten, Secu
 ## Open items moved from the retired decision list (2026-11-15)
 The shared list `~/Obsidian/Adrixan/Open tasks.md` was retired on 2026-11-15 (archive `~/code/.agents/archive/open-tasks-2026-11-15.md`); these items had no other home.
 - Peter, low: all hosting sites on the Netcup Plesk account share one system user (isolation between sites); decide whether to split them.
+
+## ui-smells release (2026-12-12)
+- Release agent R1, Peter's go "Proceed with release of all ui changes for all projects": merged `fix/ui-smells-2026-12-11` (`a96437e`: flat `panel` class instead of glass on content panels, header blur only in the sticky media query, no `fade-up` entrance animation, flat Fern section rule, no hover glow on link cards) into `main` as `6ed3e28`; dry run passed; pushed; deployed directly (SSH answered), smoke test green, live `6ed3e28`. Fix branch deleted (was local only).
+- Open for Peter from the audit (`~/code/ui-smells-alle-bestehenden-uis-gege/reports/prof.aufner.org.md`): "Über mich" card grid (#6) and the tall link cards on mobile (#7), both layout changes.
+- Note: the deploy builds from `git archive HEAD`, so `.agents/session-handoff.md` is uploaded too; `.htaccess` answers 404 for dot paths and `*.md`, so it is not served.
