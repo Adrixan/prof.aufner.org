@@ -626,46 +626,58 @@ kbd {
    Ueber mich
    =================================== */
 
+/* Drei Textabschnitte ohne Kartenflaeche: getrennt durch Abstand und eine feine Linie */
 .about-grid {
     display: grid;
-    gap: var(--space-lg);
+    max-width: var(--prose-max);
+    margin: 0 auto;
 }
 
-@media (min-width: 48rem) {
-    .about-grid {
-        grid-template-columns: repeat(2, 1fr);
-    }
+.about-block {
+    padding: var(--space-xl) 0;
+}
 
-    .about-grid>*:last-child {
-        grid-column: span 2;
-    }
+.about-block:first-child {
+    padding-top: 0;
+}
+
+.about-block:last-child {
+    padding-bottom: 0;
+}
+
+.about-block + .about-block {
+    border-top: 1px solid var(--glass-border);
 }
 
 @media (min-width: 64rem) {
     .about-grid {
+        max-width: none;
         grid-template-columns: repeat(3, 1fr);
+        column-gap: var(--space-2xl);
     }
 
-    .about-grid>*:last-child {
-        grid-column: auto;
+    .about-block {
+        padding: 0;
+    }
+
+    .about-block + .about-block {
+        border-top: 0;
+        border-left: 1px solid var(--glass-border);
+        padding-left: var(--space-2xl);
     }
 }
 
-.about-card {
-    padding: var(--space-xl);
-}
-
-.about-card h3 {
+.about-block h3 {
     margin-bottom: var(--space-md);
     color: var(--color-accent);
 }
 
-.about-card p,
-.about-card li {
+.about-block p,
+.about-block li {
     color: var(--color-text-secondary);
 }
 
-.about-card strong {
+.about-block strong {
     color: var(--color-text);
     font-weight: 600;
 }
@@ -692,58 +704,101 @@ kbd {
 }
 
 /* ===================================
-   Link-Karten (Social, Community, Websites, Support)
+   Links (Social, Community, Websites)
+   Schmal: kompakte Liste mit Trennlinien. Breit: jede Verlinkung als eigene klickbare Karte.
    =================================== */
 
 .link-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr));
-    gap: var(--space-lg);
     max-width: 48rem;
     margin: 0 auto;
+    border-top: 1px solid var(--glass-border);
 }
 
-.link-grid-wide {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17.5rem), 1fr));
-    max-width: 56rem;
+.link-grid > li {
+    border-bottom: 1px solid var(--glass-border);
 }
 
 .link-card {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: auto 1fr;
     align-items: center;
-    height: 100%;
-    min-height: 10rem;
-    padding: var(--space-xl);
-    text-align: center;
+    column-gap: var(--space-md);
+    min-height: var(--target-min);
+    padding: var(--space-sm) var(--space-xs);
     text-decoration: none;
-    transition: transform var(--transition-base), box-shadow var(--transition-base), border-color var(--transition-base);
-}
-
-.link-card:hover {
-    transform: translateY(-4px);
-    box-shadow: var(--shadow-lg);
-    border-color: var(--color-accent);
 }
 
 .link-icon {
-    width: 3rem;
-    height: 3rem;
+    grid-row: span 2;
+    width: 1.75rem;
+    height: 1.75rem;
     fill: var(--color-accent);
-    margin-bottom: var(--space-md);
 }
 
 .link-name {
     font-family: var(--font-heading);
     font-size: var(--text-lg);
     font-weight: 700;
+    line-height: 1.3;
     color: var(--color-text);
-    margin-bottom: var(--space-xs);
+    transition: color var(--transition-fast);
 }
 
 .link-handle {
     font-size: var(--text-sm);
     color: var(--color-text-muted);
+}
+
+.link-card:hover .link-name {
+    color: var(--color-accent);
+}
+
+@media (min-width: 48rem) {
+    .link-grid {
+        grid-template-columns: repeat(auto-fit, minmax(12.5rem, 1fr));
+        gap: var(--space-lg);
+        border-top: 0;
+    }
+
+    .link-grid-wide {
+        grid-template-columns: repeat(auto-fit, minmax(17.5rem, 1fr));
+        max-width: 56rem;
+    }
+
+    .link-grid > li {
+        border-bottom: 0;
+    }
+
+    .link-card {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        min-height: 10rem;
+        padding: var(--space-xl);
+        text-align: center;
+        background: var(--color-surface);
+        border: 1px solid var(--glass-border);
+        border-radius: var(--radius-lg);
+        box-shadow: var(--shadow-md);
+        transition: transform var(--transition-base), box-shadow var(--transition-base), border-color var(--transition-base);
+    }
+
+    .link-card:hover {
+        transform: translateY(-4px);
+        box-shadow: var(--shadow-lg);
+        border-color: var(--color-accent);
+    }
+
+    .link-icon {
+        width: 3rem;
+        height: 3rem;
+        margin-bottom: var(--space-md);
+    }
+
+    .link-name {
+        margin-bottom: var(--space-xs);
+    }
 }
 
 .support-box {
@@ -904,10 +959,10 @@ kbd {
     .logo-text,
     .footer-tagline,
     .footer-bottom p,
-    .about-card p,
-    .about-card li,
-    .about-card h3,
-    .about-card strong {
+    .about-block p,
+    .about-block li,
+    .about-block h3,
+    .about-block strong {
         color: var(--print-text);
     }
 
@@ -973,6 +1028,23 @@ kbd {
 .article-body ul,
 .article-body ol {
     padding-left: var(--space-xl);
+}
+
+/* Die Basis setzt list-style: none fuer Navigations- und Linklisten; Fliesstext braucht Aufzaehlungszeichen und Nummern */
+.article-body ul {
+    list-style: disc;
+}
+
+.article-body ol {
+    list-style: decimal;
+}
+
+.article-body ul ul {
+    list-style: circle;
+}
+
+.article-body li::marker {
+    color: var(--color-text-secondary);
 }
 
 .article-body li + li {

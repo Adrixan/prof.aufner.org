@@ -6,10 +6,10 @@ Nach dem Deploy pruefen:
   curl -sI https://prof.aufner.org/ | grep -iE "content-security|x-content-type|referrer|permissions|cross-origin|strict-transport|x-frame"
   curl -sI -o /dev/null -w "%{http_code} %{redirect_url}\n" http://prof.aufner.org/
   curl -sI -o /dev/null -w "%{http_code} %{redirect_url}\n" https://www.prof.aufner.org/
-  curl -s -o /dev/null -w "%{http_code}\n" https://prof.aufner.org/.gitmodules      # erwartet 404
-  curl -s -o /dev/null -w "%{http_code}\n" https://prof.aufner.org/.git/HEAD        # erwartet 404
-  curl -s -o /dev/null -w "%{http_code}\n" https://prof.aufner.org/.well-known/security.txt   # erwartet 200
-  curl -s -o /dev/null -w "%{http_code}\n" https://prof.aufner.org/deploy/nginx-snippet.conf  # erwartet 404
+
+Gesperrte Pfade (/.git/HEAD, /.gitmodules, /deploy/ ...) NICHT per curl pruefen: solche Anfragen sehen aus wie
+Scanner-Traffic und fuehren vermutlich zur IP-Sperre durch den Host. deploy.sh prueft stattdessen ueber SSH, dass die
+.htaccess (Sperrregeln) und alle Dateien dem Build gleichen und kein Repo-Material im Webroot liegt.
 
 Fehlen die Header, greift .htaccess nicht: dann deploy/nginx-snippet.conf im Hosting-Panel
 (falls nginx-Konfiguration moeglich) eintragen oder den Support des Hosters fragen.

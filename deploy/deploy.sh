@@ -12,6 +12,11 @@
 #          die Smoke-Tests (curl) werden ebenfalls auf dem Jumphost ausgefuehrt.
 #          Beispiel: DEPLOY_VIA=m11x deploy/deploy.sh
 # Keine Zugangsdaten im Skript: Authentifizierung laeuft ueber ~/.ssh/config und den SSH-Key.
+#
+# Gesperrte Pfade (/.git/HEAD, /.htaccess, /deploy/ ...) werden nie per HTTP angefragt: solche Anfragen sehen aus wie
+# Scanner-Traffic, und der Host sperrt danach vermutlich die Quell-IP auf allen Ports (2026-10-13/14 beobachtet).
+# Stattdessen prueft das Skript ueber SSH, dass die .htaccess auf dem Server der gebauten gleicht (Sperrregeln fuer
+# Dot-Pfade, deploy/ und *.md), dass jede hochgeladene Datei unveraendert ankam und dass kein Repo-Material im Webroot liegt.
 
 set -euo pipefail
 
@@ -22,12 +27,20 @@ VIA="${DEPLOY_VIA:-}"
 BRANCH="main"
 KEEP_BACKUPS=10
 
-# Wird nicht deployt (Repo-intern)
-EXCLUDES=(.gitignore .gitmodules .kilocode deploy)
-# Alte Artefakte frueherer Deployments, die auf dem Server entfernt werden (nur diese Pfade, ohne rm -rf)
-LEGACY_FILES=(media/Prof.Aufner.portrait.jpg .gitignore .gitmodules)
+# Nur diese Pfade werden deployt (Allowlist): alles andere im Repo (.agents/, *.md, deploy/, .gitignore ...) bleibt
+# privat, auch wenn es neu dazukommt. Neue Seiten oder Ordner hier eintragen.
+INCLUDE=(.htaccess .well-known 404.html apple-touch-icon.png datenschutz favicon-32.png favicon.svg fonts index.html
+         llms.txt media publisher robots.txt scripts.js sitemap.xml styles.css)
+# Getrackt, aber bewusst nie auf dem Server
+REPO_ONLY=(.agents .gitattributes .gitignore .gitmodules deploy)
+# Alte Artefakte frueherer Deployments, die auf dem Server entfernt werden (nur diese Pfade, ohne rm -rf).
+# .agents/ und die *.md-Dateien kamen bis 2026-12-12 mit dem git archive auf den Server.
+LEGACY_FILES=(media/Prof.Aufner.portrait.jpg .gitignore .gitmodules .gitattributes .agents/session-handoff.md
+              .agents/project-state.md .agents/plan.md .agents/to-do.md AGENTS.md CLAUDE.md brand-strategy.md socials.md)
 # datenschutz/ is live again since 2026-11-06 (Google OAuth verification, comment processing)
-LEGACY_DIRS=(.kilocode/glm5-instructions .kilocode impressum ki-transparenz)
+LEGACY_DIRS=(.kilocode/glm5-instructions .kilocode .agents impressum ki-transparenz)
+# Darf nach dem Deploy nicht im Webroot liegen (Pruefung ueber SSH, nicht per HTTP)
+FORBIDDEN=(.git .agents .gitignore .gitmodules .gitattributes deploy AGENTS.md CLAUDE.md impressum ki-transparenz)
 
 DRY_RUN=0
 case "${1:-}" in
@@ -83,13 +96,23 @@ remote "test -d '$REMOTE_DIR'" || die "Remote-Verzeichnis $REMOTE_DIR existiert 
 
 # ---------------------------------------------------------------- Build
 rm -rf "$WORK"; mkdir -p "$BUILD" "$BACKUPS"
-git archive HEAD | tar -x -C "$BUILD"
-for e in "${EXCLUDES[@]}"; do rm -rf "${BUILD:?}/$e"; done
+git archive HEAD -- "${INCLUDE[@]}" | tar -x -C "$BUILD"
 (cd "$BUILD" && find . -type f | sed 's|^\./||' | LC_ALL=C sort) > "$WORK/manifest.new"
 [ -s "$WORK/manifest.new" ] || die "Build ist leer."
-for f in index.html styles.css .htaccess; do
+for f in index.html styles.css .htaccess .well-known/security.txt datenschutz/index.html publisher/index.html; do
     grep -qx "$f" "$WORK/manifest.new" || die "Pflichtdatei $f fehlt im Build."
 done
+# Kein Repo-Material im Upload: Dot-Pfade nur .htaccess und .well-known/, keine Markdown-Dateien
+bad="$(grep -vE '^(\.htaccess|\.well-known/[^/.][^/]*)$' "$WORK/manifest.new" | grep -E '(^|/)\.|\.md$' || true)"
+[ -z "$bad" ] || die $'Repo-Material im Build (Allowlist pruefen):\n'"$bad"
+# Die .htaccess muss die Sperrregeln enthalten, die frueher per HTTP-Probe geprueft wurden
+for rule in '(^|/)\.(?!well-known(/|$)) - [R=404,L]' '^(deploy|scripts-internal)(/|$) - [R=404,L]' 'md|bak|orig'; do
+    grep -qF "$rule" "$BUILD/.htaccess" || die ".htaccess ohne Sperrregel: $rule"
+done
+# Getrackte Eintraege ausserhalb von INCLUDE und REPO_ONLY: vermutlich vergessen
+unlisted="$(git ls-tree --name-only HEAD | grep -vxF -f <(printf '%s\n' "${INCLUDE[@]}" "${REPO_ONLY[@]}") || true)"
+[ -z "$unlisted" ] || warn "Getrackt, aber weder deployt noch als Repo-intern gelistet: $(echo $unlisted)"
+(cd "$BUILD" && tr '\n' '\0' < "$WORK/manifest.new" | xargs -0 sha256sum) > "$WORK/checksums"
 log "Build: $(wc -l < "$WORK/manifest.new") Dateien"
 
 # ---------------------------------------------------------------- Stale-Liste
@@ -145,9 +168,15 @@ check / 200
 for p in /styles.css /scripts.js \
          /fonts/inter-latin-400.woff2 /fonts/space-grotesk-latin-700.woff2 \
          /media/Prof.Aufner.Banner-768.webp /media/Prof.Aufner.Banner.png \
-         /favicon.svg /robots.txt /llms.txt /sitemap.xml /.well-known/security.txt; do
+         /favicon.svg /robots.txt /llms.txt /sitemap.xml; do
     check "$p" 200
 done
+# Integritaet ueber SSH statt Probe-URLs: jede Datei (auch .htaccess und .well-known/security.txt) kam unveraendert an
+if remote "cd '$REMOTE_DIR' && sha256sum -c --quiet" < "$WORK/checksums" > "$WORK/checksums.out" 2>&1; then
+    log "  ok   $(wc -l < "$WORK/checksums") Dateien auf dem Server gleich dem Build (sha256, inkl. .htaccess)"
+else
+    warn "  FAIL Dateien auf dem Server weichen vom Build ab:"; sed 's/^/    /' "$WORK/checksums.out" >&2; fail=1
+fi
 body="$(vcurl -s --max-time 20 "$SITE_URL/" || true)"
 case "$body" in *"Prof. Aufner"*"Zum Titel Prof."*) log "  ok   Startseite enthaelt erwarteten Inhalt" ;;
                 *) warn "  FAIL Startseite ohne erwarteten Inhalt"; fail=1 ;; esac
@@ -171,10 +200,10 @@ hdrs="$(vcurl -sI --max-time 20 "$SITE_URL/" | tr -d '\r' | tr 'A-Z' 'a-z')"
 for h in content-security-policy x-content-type-options referrer-policy permissions-policy cross-origin-opener-policy strict-transport-security; do
     case "$hdrs" in *"$h:"*) log "  ok   Header $h" ;; *) warn "Header $h fehlt (greift .htaccess?)" ;; esac
 done
-for p in /.gitmodules /.gitignore /.git/HEAD /deploy/deploy.sh /.deploy-manifest /impressum/ /ki-transparenz/; do
-    c="$(http_code "$SITE_URL$p")"
-    case "$c" in 404|403) log "  ok   $p gesperrt ($c)" ;; *) warn "$p ist erreichbar ($c)" ;; esac
-done
+# Kein Repo-Material und keine entfernten Seiten im Webroot (SSH, keine HTTP-Probe)
+left="$(remote "cd '$REMOTE_DIR' && for p in $(printf "'%s' " "${FORBIDDEN[@]}"); do [ -e \"\$p\" ] && echo \"\$p\"; done; \
+    find . -maxdepth 1 -name '*.md' | sed 's|^\./||'; true" < /dev/null)"
+if [ -z "$left" ]; then log "  ok   kein Repo-Material im Webroot"; else warn "Im Webroot liegt noch: $(echo $left)"; fi
 # Google OAuth verification: privacy policy and app home page must stay reachable
 for p in /datenschutz/ /publisher/; do
     c="$(http_code "$SITE_URL$p")"
