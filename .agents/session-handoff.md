@@ -116,3 +116,6 @@ The shared list `~/Obsidian/Adrixan/Open tasks.md` was retired on 2026-11-15 (ar
 - Merge 7bc08d2, pushed, dry run, deployed directly (SSH answered): all checks green, `.agents/session-handoff.md` removed from the server, live 7bc08d2. Branch deleted.
 - edu-publisher (724b46c, deployed): blog nav has "Websites", post titles on `/blog/` are h2, new `edupub.php blog-rebuild` re-rendered all 39 live posts plus index, feed and sitemap (article bodies byte-identical; backup `.scratch/deploy-backups/blog-before-rebuild-*.tar.gz`).
 - Open: none from this order. Audit items #8, #9 stay kept.
+
+## 2026-12-18: unslop Wave 2 (branch work/unslop)
+- Trajectory: Wave 2 unslop polish on `work/unslop` (removed `.panel` chrome on `Unterstützen` in `index.html`; `styles.css` Space Grotesk weights `700` to `500`, removed `.btn-primary:hover` `--shadow-glow`; switched HTML font preload to `space-grotesk-latin-500.woff2`; hero banner image kept untouched for Peter).
