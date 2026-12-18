@@ -119,3 +119,10 @@ The shared list `~/Obsidian/Adrixan/Open tasks.md` was retired on 2026-11-15 (ar
 
 ## 2026-12-18: unslop Wave 2 (branch work/unslop)
 - Trajectory: Wave 2 unslop polish on `work/unslop` (removed `.panel` chrome on `Unterstützen` in `index.html`; `styles.css` Space Grotesk weights `700` to `500`, removed `.btn-primary:hover` `--shadow-glow`; switched HTML font preload to `space-grotesk-latin-500.woff2`; hero banner image kept untouched for Peter).
+
+## 2026-12-18: legal texts (Peter via Orchestrator: "add prof.aufner.org legal texts for me")
+- Finding: no [TODO] placeholders were left in any live legal text (the request rested on the October state). The privacy policy already covers Art. 13 DSGVO (controller, purposes, legal bases, netcup as processor with AVV, no cookies or analytics, rights, complaint to the Datenschutzbehörde) and the § 25 MedienG / § 5 ECG paragraph (D14 A).
+- Change: `#offenlegung` now names the "Grundlegende Richtung" explicitly (§ 25 Abs. 4 MedienG; a blog is not clearly covered by the small-website rule of Abs. 5), "Stand" 18. Dezember 2026. Merge 983adf3. Rule line added to AGENTS.md "Legal pages".
+- Deploy fix: the first two deploys rolled back (smoke test 403 on every file). Cause: local umask 077 made the build files 0600 and they arrived so on the server. `deploy/deploy.sh` now normalises modes in the upload tar (`--mode='u+rwX,go+rX,go-w'`), 10741ba; a wrong first guess (curl User-Agent) was reverted (f2c0f21). Deploy c694d07 green, live check in a browser shows the new paragraph. The deploy also shipped the unslop Wave 2 merge (8f2d679).
+- Not done, Peter's decision: a geographic address (§ 5 Abs. 1 Z 2 ECG, D14 A keeps it out), a separate Impressum page (removed by Peter 2026-10-13), UID/GISA/Firmenbuch (not applicable to this private brand). AI-transparency wording and HSTS preload were not part of the go.
+- Postal address closed (Peter, 2026-12-18: "Leave it out"): D14 A confirmed while the site stays non-commercial; recorded in AGENTS.md "Legal pages". Revisit only if the site becomes commercial.
