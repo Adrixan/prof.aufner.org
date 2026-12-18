@@ -68,14 +68,12 @@ VIA_OPTS=(-o BatchMode=yes -o ConnectTimeout=15 -o ControlMaster=auto
           -o ControlPath="$ROOT/.scratch/ssh-via.sock" -o ControlPersist=120)
 trap 'ssh "${SSH_OPTS[@]}" -O exit "$HOST" >/dev/null 2>&1 || true
       [ -n "$VIA" ] && ssh "${VIA_OPTS[@]}" -O exit "$VIA" >/dev/null 2>&1 || true' EXIT
-# curl lokal oder (bei DEPLOY_VIA) auf dem Jumphost. Der Host antwortet dem Standard-User-Agent von curl
-# seit Dezember 2026 mit 403; die Smoke-Tests senden deshalb einen Desktop-Browser-User-Agent (nie einen Crawler-UA).
-SMOKE_UA='Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0'
+# curl lokal oder (bei DEPLOY_VIA) auf dem Jumphost
 vcurl() {
     if [ -n "$VIA" ]; then
-        ssh "${VIA_OPTS[@]}" "$VIA" "curl -A $(printf '%q' "$SMOKE_UA") $(printf '%q ' "$@")"
+        ssh "${VIA_OPTS[@]}" "$VIA" "curl $(printf '%q ' "$@")"
     else
-        curl -A "$SMOKE_UA" "$@"
+        curl "$@"
     fi
 }
 WORK="$ROOT/.scratch/deploy"
@@ -154,7 +152,9 @@ rollback() {
 
 # ---------------------------------------------------------------- Upload
 log "Upload ..."
-tar -C "$BUILD" -cf - -T "$WORK/manifest.new" \
+# Modi normalisieren: mit einer restriktiven lokalen umask (077) kaemen Dateien mit 600 an und der
+# Webserver antwortete auf alles mit 403 (2026-12-18).
+tar -C "$BUILD" --mode='u+rwX,go+rX,go-w' -cf - -T "$WORK/manifest.new" \
     | remote "tar -xf - -C '$REMOTE_DIR' --no-same-owner --no-same-permissions --no-overwrite-dir"
 
 # ---------------------------------------------------------------- Smoke-Test
