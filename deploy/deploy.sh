@@ -152,7 +152,9 @@ rollback() {
 
 # ---------------------------------------------------------------- Upload
 log "Upload ..."
-tar -C "$BUILD" -cf - -T "$WORK/manifest.new" \
+# Modi normalisieren: mit einer restriktiven lokalen umask (077) kaemen Dateien mit 600 an und der
+# Webserver antwortete auf alles mit 403 (2026-12-18).
+tar -C "$BUILD" --mode='u+rwX,go+rX,go-w' -cf - -T "$WORK/manifest.new" \
     | remote "tar -xf - -C '$REMOTE_DIR' --no-same-owner --no-same-permissions --no-overwrite-dir"
 
 # ---------------------------------------------------------------- Smoke-Test
